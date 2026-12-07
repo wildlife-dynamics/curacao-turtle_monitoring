@@ -14,7 +14,7 @@ requirements:
     channel: conda-forge
 
   - name: ecoscope-workflows-ext-curacao
-    version: "0.0.9"
+    version: "0.0.10"
 
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
@@ -369,7 +369,7 @@ workflow:
           max_zoom: 15
           view_state: ${{ workflow.nesting_map_view_state.return }}
           legend_style:
-            placement: bottom-right
+            placement: bottom-left
 
       - id: persist_nesting_map
         task: persist_text
@@ -393,6 +393,7 @@ workflow:
         task: create_nesting_by_beach_table
         partial:
           df: ${{ workflow.nesting_data.return }}
+          hatching_df: ${{ workflow.hatching_data.return }}
 
       - id: nesting_by_beach_drawn
         task: draw_table
@@ -566,7 +567,7 @@ workflow:
           max_zoom: 15
           view_state: ${{ workflow.turtle_map_view_state.return }}
           legend_style:
-            placement: bottom-right
+            placement: bottom-left
 
       - id: persist_turtle_map
         task: persist_text
