@@ -22,7 +22,6 @@ from ecoscope.platform.tasks.results import (
 from ecoscope.platform.tasks.results import (
     create_single_value_widget_single_view as create_single_value_widget_single_view,
 )
-from ecoscope.platform.tasks.results import draw_map as draw_map
 from ecoscope.platform.tasks.results import draw_table as draw_table
 from ecoscope.platform.tasks.results import set_base_maps as set_base_maps
 from ecoscope.platform.tasks.skip import (
@@ -802,7 +801,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             title=None,
             max_zoom=15,
             view_state=nesting_map_view_state,
-            legend_style={"placement": "bottom-right"},
             **(params.get("nesting_map") or {}),
         )
         .call()
@@ -863,7 +861,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(df=nesting_data, **(params.get("nesting_by_beach_df") or {}))
+        .partial(
+            df=nesting_data,
+            hatching_df=hatching_data,
+            **(params.get("nesting_by_beach_df") or {}),
+        )
         .call()
     )
 
@@ -1247,7 +1249,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     turtle_map = (
-        task(draw_map)
+        task(draw_map_curacao)
         .validate()
         .set_task_instance_id("turtle_map")
         .handle_errors()
@@ -1263,11 +1265,9 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             geo_layers=turtle_layer,
             tile_layers=base_maps,
             static=False,
-            output_type="html",
             title=None,
             max_zoom=15,
             view_state=turtle_map_view_state,
-            legend_style={"placement": "bottom-right"},
             **(params.get("turtle_map") or {}),
         )
         .call()

@@ -14,7 +14,7 @@ requirements:
     channel: conda-forge
 
   - name: ecoscope-workflows-ext-curacao
-    version: "0.0.10"
+    version: "0.0.12"
 
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
@@ -368,8 +368,6 @@ workflow:
           title: null
           max_zoom: 15
           view_state: ${{ workflow.nesting_map_view_state.return }}
-          legend_style:
-            placement: bottom-left
 
       - id: persist_nesting_map
         task: persist_text
@@ -557,17 +555,14 @@ workflow:
 
       - name: Turtle Events Map
         id: turtle_map
-        task: draw_map
+        task: draw_map_curacao
         partial:
           geo_layers: ${{ workflow.turtle_layer.return }}
           tile_layers: ${{ workflow.base_maps.return }}
           static: false
-          output_type: html
           title: null
           max_zoom: 15
           view_state: ${{ workflow.turtle_map_view_state.return }}
-          legend_style:
-            placement: bottom-left
 
       - id: persist_turtle_map
         task: persist_text

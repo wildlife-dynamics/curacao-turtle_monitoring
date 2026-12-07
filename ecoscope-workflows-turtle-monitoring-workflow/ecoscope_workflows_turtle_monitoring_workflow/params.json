@@ -429,6 +429,40 @@
       "type": "object",
       "title": ""
     },
+    "nesting_map": {
+      "additionalProperties": false,
+      "properties": {
+        "legend_placement": {
+          "default": "bottom-left",
+          "description": "Map corner for the legend.",
+          "ecoscope:advanced": true,
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Legend Placement",
+          "type": "string"
+        },
+        "scale_bar_placement": {
+          "default": "bottom-right",
+          "description": "Map corner for the scale bar.",
+          "ecoscope:advanced": true,
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Scale Bar Placement",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [],
+      "title": "Nesting Activity Map"
+    },
     "nesting_over_time_chart": {
       "additionalProperties": false,
       "properties": {
@@ -610,6 +644,40 @@
       "required": [],
       "type": "object",
       "title": ""
+    },
+    "turtle_map": {
+      "additionalProperties": false,
+      "properties": {
+        "legend_placement": {
+          "default": "bottom-left",
+          "description": "Map corner for the legend.",
+          "ecoscope:advanced": true,
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Legend Placement",
+          "type": "string"
+        },
+        "scale_bar_placement": {
+          "default": "bottom-right",
+          "description": "Map corner for the scale bar.",
+          "ecoscope:advanced": true,
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Scale Bar Placement",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [],
+      "title": "Turtle Events Map"
     }
   },
   "$defs": {
@@ -711,6 +779,12 @@
         "tooltip_columns"
       ]
     },
+    "nesting_map": {
+      "ui:order": [
+        "legend_placement",
+        "scale_bar_placement"
+      ]
+    },
     "turtle_colormap": {
       "ui:order": [
         "colormap",
@@ -739,6 +813,12 @@
         "pickable"
       ]
     },
+    "turtle_map": {
+      "ui:order": [
+        "legend_placement",
+        "scale_bar_placement"
+      ]
+    },
     "ui:order": [
       "workflow_details",
       "er_client",
@@ -749,9 +829,11 @@
       "all_events",
       "nesting_colormap",
       "nesting_layer",
+      "nesting_map",
       "nesting_over_time_chart",
       "turtle_colormap",
-      "turtle_layer"
+      "turtle_layer",
+      "turtle_map"
     ]
   },
   "additionalProperties": false
