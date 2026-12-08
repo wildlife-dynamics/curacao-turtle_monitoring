@@ -9,3 +9,7 @@ time_range:
   until: "2026-07-01T00:00:00.000Z"
 report_template_path:
   var: "/Users/zak/Documents/w-dynamics/Curacao-Turtle_Monitoring/resources/templates/turtle_monitoring_template.docx"
+map_legend_placement:
+  var: bottom-left
+map_scale_bar_placement:
+  var: bottom-right

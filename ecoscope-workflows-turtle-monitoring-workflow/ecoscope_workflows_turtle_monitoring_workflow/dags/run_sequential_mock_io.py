@@ -49,7 +49,6 @@ from ecoscope.platform.tasks.results import (
 from ecoscope.platform.tasks.results import (
     create_single_value_widget_single_view as create_single_value_widget_single_view,
 )
-from ecoscope.platform.tasks.results import draw_map as draw_map
 from ecoscope.platform.tasks.results import draw_table as draw_table
 from ecoscope.platform.tasks.skip import never as never
 from ecoscope.platform.tasks.transformation import filter_df as filter_df
@@ -184,6 +183,40 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(**(params.get("report_template_path") or {}))
+        .call()
+    )
+
+    map_legend_placement = (
+        task(set_string_var)
+        .validate()
+        .set_task_instance_id("map_legend_placement")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("map_legend_placement") or {}))
+        .call()
+    )
+
+    map_scale_bar_placement = (
+        task(set_string_var)
+        .validate()
+        .set_task_instance_id("map_scale_bar_placement")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("map_scale_bar_placement") or {}))
         .call()
     )
 
@@ -815,13 +848,14 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            legend_placement=map_legend_placement,
+            scale_bar_placement=map_scale_bar_placement,
             geo_layers=nesting_layer,
             tile_layers=base_maps,
             static=False,
             title=None,
             max_zoom=15,
             view_state=nesting_map_view_state,
-            legend_style={"placement": "bottom-right"},
             **(params.get("nesting_map") or {}),
         )
         .call()
@@ -882,7 +916,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(df=nesting_data, **(params.get("nesting_by_beach_df") or {}))
+        .partial(
+            df=nesting_data,
+            hatching_df=hatching_data,
+            **(params.get("nesting_by_beach_df") or {}),
+        )
         .call()
     )
 
@@ -1266,7 +1304,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     turtle_map = (
-        task(draw_map)
+        task(draw_map_curacao)
         .validate()
         .set_task_instance_id("turtle_map")
         .handle_errors()
@@ -1279,14 +1317,14 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            legend_placement=map_legend_placement,
+            scale_bar_placement=map_scale_bar_placement,
             geo_layers=turtle_layer,
             tile_layers=base_maps,
             static=False,
-            output_type="html",
             title=None,
             max_zoom=15,
             view_state=turtle_map_view_state,
-            legend_style={"placement": "bottom-right"},
             **(params.get("turtle_map") or {}),
         )
         .call()

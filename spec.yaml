@@ -14,7 +14,7 @@ requirements:
     channel: conda-forge
 
   - name: ecoscope-workflows-ext-curacao
-    version: "0.0.9"
+    version: "0.0.14"
 
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
@@ -36,8 +36,8 @@ rjsf-overrides:
         title: Hour
 
     # ── Nesting Layer ────────────────────────────────────────────────────────
-    Nesting.properties.nesting_layer.properties.use_icons.default: false
-    Nesting.properties.nesting_layer.properties.tooltip_columns.ecoscope:advanced: true
+    Nesting Activity.properties.nesting_layer.properties.use_icons.default: false
+    Nesting Activity.properties.nesting_layer.properties.tooltip_columns.ecoscope:advanced: true
 
     # ── Turtle Layer ─────────────────────────────────────────────────────────
     Turtle-Related Events.properties.turtle_layer.properties.tooltip_columns.ecoscope:advanced: true
@@ -48,11 +48,47 @@ rjsf-overrides:
     Turtle-Related Events.properties.turtle_layer.properties.line_width_max_pixels.default: 2
     Turtle-Related Events.properties.turtle_layer.properties.line_width_max_pixels.description: Maximum outline width in pixels. Caps how wide the stroke grows at high zoom.
 
+    # ── Base Maps: tiles plus legend / scale bar placement, shared by both maps ──
+    Base Maps.properties.map_legend_placement.title: ""
+    Base Maps.properties.map_legend_placement.properties.var.title: Legend Placement
+    Base Maps.properties.map_legend_placement.properties.var.description: "Map corner for the legend on both maps."
+    Base Maps.properties.map_legend_placement.properties.var.default: bottom-left
+    Base Maps.properties.map_legend_placement.properties.var.enum: [top-left, top-right, bottom-left, bottom-right]
+    Base Maps.properties.map_scale_bar_placement.title: ""
+    Base Maps.properties.map_scale_bar_placement.properties.var.title: Scale Bar Placement
+    Base Maps.properties.map_scale_bar_placement.properties.var.description: "Map corner for the scale bar on both maps."
+    Base Maps.properties.map_scale_bar_placement.properties.var.default: bottom-right
+    Base Maps.properties.map_scale_bar_placement.properties.var.enum: [top-left, top-right, bottom-left, bottom-right]
+
     # ── Report Template ───────────────────────────────────────────────────────
     report_template_path.properties.var.title: Report Template Path
     report_template_path.properties.var.description: Path or URL to the .docx Jinja2 template used for the turtle monitoring report.
     report_template_path.properties.var.default: "https://raw.githubusercontent.com/wildlife-dynamics/curacao-turtle_monitoring/main/resources/templates/turtle_monitoring_template.docx"
     report_template_path.properties.var.ecoscope:advanced: true
+
+  uiSchema:
+    # Form order: fetch settings right after the time range; base maps then the report template last.
+    ui:order:
+      - workflow_details
+      - er_client
+      - time_range
+      - all_events
+      - chart_palette
+      - Nesting Activity
+      - nesting_over_time_chart
+      - Turtle-Related Events
+      - Base Maps
+      - report_template_path
+    # Each custom colour is a colour picker (RJSF's built-in color widget).
+    chart_palette.custom_colors:
+      items:
+        ui:widget: color
+    Nesting Activity.nesting_colormap.custom_colors:
+      items:
+        ui:widget: color
+    Turtle-Related Events.turtle_colormap.custom_colors:
+      items:
+        ui:widget: color
 
 task-instance-defaults:
   skipif:
@@ -79,9 +115,18 @@ workflow:
     id: report_template_path
     task: set_string_var
 
-  - name: Base Maps
-    id: base_maps
-    task: set_base_maps
+  - title: Base Maps
+    type: task-group
+    description: ""
+    tasks:
+      - id: map_legend_placement
+        task: set_string_var
+
+      - id: map_scale_bar_placement
+        task: set_string_var
+
+      - id: base_maps
+        task: set_base_maps
 
   - name: Chart Colors
     id: chart_palette
@@ -335,7 +380,7 @@ workflow:
 
   # ── Nesting ───────────────────────────────────────────────────────────────
 
-  - title: Nesting
+  - title: Nesting Activity
     type: task-group
     description: ""
     tasks:
@@ -362,14 +407,14 @@ workflow:
         id: nesting_map
         task: draw_map_curacao
         partial:
+          legend_placement: ${{ workflow.map_legend_placement.return }}
+          scale_bar_placement: ${{ workflow.map_scale_bar_placement.return }}
           geo_layers: ${{ workflow.nesting_layer.return }}
           tile_layers: ${{ workflow.base_maps.return }}
           static: false
           title: null
           max_zoom: 15
           view_state: ${{ workflow.nesting_map_view_state.return }}
-          legend_style:
-            placement: bottom-right
 
       - id: persist_nesting_map
         task: persist_text
@@ -393,6 +438,7 @@ workflow:
         task: create_nesting_by_beach_table
         partial:
           df: ${{ workflow.nesting_data.return }}
+          hatching_df: ${{ workflow.hatching_data.return }}
 
       - id: nesting_by_beach_drawn
         task: draw_table
@@ -556,17 +602,16 @@ workflow:
 
       - name: Turtle Events Map
         id: turtle_map
-        task: draw_map
+        task: draw_map_curacao
         partial:
+          legend_placement: ${{ workflow.map_legend_placement.return }}
+          scale_bar_placement: ${{ workflow.map_scale_bar_placement.return }}
           geo_layers: ${{ workflow.turtle_layer.return }}
           tile_layers: ${{ workflow.base_maps.return }}
           static: false
-          output_type: html
           title: null
           max_zoom: 15
           view_state: ${{ workflow.turtle_map_view_state.return }}
-          legend_style:
-            placement: bottom-right
 
       - id: persist_turtle_map
         task: persist_text

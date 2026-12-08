@@ -78,6 +78,34 @@
       "type": "object",
       "title": "Report Template Path"
     },
+    "map_legend_placement": {
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "title": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "var"
+      ],
+      "type": "object",
+      "title": ""
+    },
+    "map_scale_bar_placement": {
+      "additionalProperties": false,
+      "properties": {
+        "var": {
+          "title": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "var"
+      ],
+      "type": "object",
+      "title": ""
+    },
     "base_maps": {
       "additionalProperties": false,
       "properties": {
@@ -269,7 +297,7 @@
       },
       "type": "object",
       "required": [],
-      "title": "Base Maps"
+      "title": ""
     },
     "chart_palette": {
       "additionalProperties": false,
@@ -744,6 +772,8 @@
       "er_client",
       "time_range",
       "report_template_path",
+      "map_legend_placement",
+      "map_scale_bar_placement",
       "base_maps",
       "chart_palette",
       "all_events",
