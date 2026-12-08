@@ -167,6 +167,40 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    map_legend_placement = (
+        task(set_string_var)
+        .validate()
+        .set_task_instance_id("map_legend_placement")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("map_legend_placement") or {}))
+        .call()
+    )
+
+    map_scale_bar_placement = (
+        task(set_string_var)
+        .validate()
+        .set_task_instance_id("map_scale_bar_placement")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("map_scale_bar_placement") or {}))
+        .call()
+    )
+
     base_maps = (
         task(set_base_maps)
         .validate()
@@ -795,6 +829,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            legend_placement=map_legend_placement,
+            scale_bar_placement=map_scale_bar_placement,
             geo_layers=nesting_layer,
             tile_layers=base_maps,
             static=False,
@@ -1262,6 +1298,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            legend_placement=map_legend_placement,
+            scale_bar_placement=map_scale_bar_placement,
             geo_layers=turtle_layer,
             tile_layers=base_maps,
             static=False,
