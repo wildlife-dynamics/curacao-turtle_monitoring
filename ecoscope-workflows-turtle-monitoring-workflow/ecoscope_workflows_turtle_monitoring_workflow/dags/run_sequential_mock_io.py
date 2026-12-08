@@ -41,6 +41,9 @@ from ecoscope.platform.tasks.analysis import (
 from ecoscope.platform.tasks.analysis import dataframe_count as dataframe_count
 from ecoscope.platform.tasks.io import persist_text as persist_text
 from ecoscope.platform.tasks.results import (
+    create_files_single_view as create_files_single_view,
+)
+from ecoscope.platform.tasks.results import (
     create_map_widget_single_view as create_map_widget_single_view,
 )
 from ecoscope.platform.tasks.results import (
@@ -50,6 +53,7 @@ from ecoscope.platform.tasks.results import (
     create_single_value_widget_single_view as create_single_value_widget_single_view,
 )
 from ecoscope.platform.tasks.results import draw_table as draw_table
+from ecoscope.platform.tasks.results import merge_file_views as merge_file_views
 from ecoscope.platform.tasks.skip import never as never
 from ecoscope.platform.tasks.transformation import filter_df as filter_df
 from ecoscope_workflows_ext_curacao.tasks import (
@@ -1669,6 +1673,40 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    report_files = (
+        task(create_files_single_view)
+        .validate()
+        .set_task_instance_id("report_files")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(files=docx_report, **(params.get("report_files") or {}))
+        .call()
+    )
+
+    report_files_merged = (
+        task(merge_file_views)
+        .validate()
+        .set_task_instance_id("report_files_merged")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(files=[report_files], **(params.get("report_files_merged") or {}))
+        .call()
+    )
+
     dashboard = (
         task(gather_curacao_dashboard)
         .validate()
@@ -1677,8 +1715,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .with_tracing()
         .skipif(
             conditions=[
-                any_is_empty_df,
-                any_dependency_skipped,
+                never,
             ],
             unpack_depth=1,
         )
@@ -1701,6 +1738,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 hatched_nests_widget,
             ],
             time_range=time_range,
+            files=report_files_merged,
             **(params.get("dashboard") or {}),
         )
         .call()
