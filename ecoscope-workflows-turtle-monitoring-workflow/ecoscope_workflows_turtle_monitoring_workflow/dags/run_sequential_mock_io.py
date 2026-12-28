@@ -19,6 +19,9 @@ from ecoscope.platform.tasks.skip import (
     any_dependency_skipped as any_dependency_skipped,
 )
 from ecoscope.platform.tasks.skip import any_is_empty_df as any_is_empty_df
+from ecoscope_workflows_ext_curacao.tasks import (
+    load_curacao_report_template as load_curacao_report_template,
+)
 from ecoscope_workflows_ext_curacao.tasks import set_color_palette as set_color_palette
 from wt_contracts import validate as _validate
 from wt_task import task
@@ -174,7 +177,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     report_template_path = (
-        task(set_string_var)
+        task(load_curacao_report_template)
         .validate()
         .set_task_instance_id("report_template_path")
         .handle_errors()
@@ -186,7 +189,9 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(**(params.get("report_template_path") or {}))
+        .partial(
+            template="turtle_monitoring", **(params.get("report_template_path") or {})
+        )
         .call()
     )
 

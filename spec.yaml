@@ -1,4 +1,52 @@
 id: turtle_monitoring
+metadata:
+  name: Turtle Monitoring
+  description: >-
+    Season overview of Curaçao's sea turtle monitoring programme from EarthRanger: nests,
+    attempts, dry runs, relocations and hatching results by beach and species, hatching
+    success, and turtle-related events such as rescues, strandings and health checks, on
+    a dashboard with maps, charts and tables, and in a Word report.
+  maintainers:
+    - name: Zakariya Husayn
+      email: zakariya@wildlifedynamics.com
+      role: owner
+  outputs:
+    - name: Turtle Monitoring Dashboard
+      type: dashboard
+      description: >-
+        Nest, hatching and turtle-event counts, hatching success, maps of nesting
+        activity and turtle-related events, monthly charts and summary tables.
+      indicators:
+        - name: Sea turtle nesting
+        - name: Hatching success
+        - name: Sea turtle events
+    - name: Monitoring Maps
+      type: map
+      description: Nesting activity and turtle-related events, coloured by type.
+      indicators:
+        - name: Sea turtle nesting
+        - name: Sea turtle events
+    - name: Monitoring Charts and Tables
+      type: plot
+      description: >-
+        Nesting by month and species, nesting by beach, nesting success by species,
+        beach and manipulation, and turtle events and fibropapillomatosis by location.
+      indicators:
+        - name: Sea turtle nesting
+        - name: Hatching success
+    - name: Turtle Monitoring Report
+      type: file
+      description: >-
+        A Word report with the maps, charts and tables, also offered as a dashboard
+        download.
+      indicators:
+        - name: Sea turtle nesting
+  license: BSD-3-Clause
+  repository: https://github.com/wildlife-dynamics/curacao-turtle_monitoring
+  documentation: https://github.com/wildlife-dynamics/curacao-turtle_monitoring#readme
+  readme: README.md
+  keywords: [sea-turtles, nesting, hatching, monitoring, curacao]
+  thumbnail: resources/thumbnail.png
 
 requirements:
   - name: ecoscope-platform
@@ -14,7 +62,7 @@ requirements:
     channel: conda-forge
 
   - name: ecoscope-workflows-ext-curacao
-    version: "0.0.16"
+    version: "0.0.17"
 
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
@@ -60,14 +108,9 @@ rjsf-overrides:
     Base Maps.properties.map_scale_bar_placement.properties.var.default: bottom-right
     Base Maps.properties.map_scale_bar_placement.properties.var.enum: [top-left, top-right, bottom-left, bottom-right]
 
-    # ── Report Template ───────────────────────────────────────────────────────
-    report_template_path.properties.var.title: Report Template Path
-    report_template_path.properties.var.description: Path or URL to the .docx Jinja2 template used for the turtle monitoring report.
-    report_template_path.properties.var.default: "https://raw.githubusercontent.com/wildlife-dynamics/curacao-turtle_monitoring/main/resources/templates/turtle_monitoring_template.docx"
-    report_template_path.properties.var.ecoscope:advanced: true
 
   uiSchema:
-    # Form order: fetch settings right after the time range; base maps then the report template last.
+    # Form order: fetch settings right after the time range; base maps last.
     ui:order:
       - workflow_details
       - er_client
@@ -78,7 +121,6 @@ rjsf-overrides:
       - nesting_over_time_chart
       - Turtle-Related Events
       - Base Maps
-      - report_template_path
     # Each custom colour is a colour picker (RJSF's built-in color widget).
     chart_palette.custom_colors:
       items:
@@ -111,9 +153,11 @@ workflow:
     partial:
       time_format: "%d %b %Y"
 
-  - name: Report Template Path
+  - name: Report Template
     id: report_template_path
-    task: set_string_var
+    task: load_curacao_report_template
+    partial:
+      template: turtle_monitoring
 
   - title: Base Maps
     type: task-group

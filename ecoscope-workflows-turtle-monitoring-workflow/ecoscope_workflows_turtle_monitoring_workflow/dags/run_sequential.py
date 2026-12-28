@@ -82,6 +82,9 @@ from ecoscope_workflows_ext_curacao.tasks import (
 from ecoscope_workflows_ext_curacao.tasks import (
     generate_curacao_report as generate_curacao_report,
 )
+from ecoscope_workflows_ext_curacao.tasks import (
+    load_curacao_report_template as load_curacao_report_template,
+)
 from ecoscope_workflows_ext_curacao.tasks import set_color_palette as set_color_palette
 from ecoscope_workflows_ext_curacao.tasks._turtle_monitoring import (
     draw_map_curacao as draw_map_curacao,
@@ -155,7 +158,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     report_template_path = (
-        task(set_string_var)
+        task(load_curacao_report_template)
         .validate()
         .set_task_instance_id("report_template_path")
         .handle_errors()
@@ -167,7 +170,9 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(**(params.get("report_template_path") or {}))
+        .partial(
+            template="turtle_monitoring", **(params.get("report_template_path") or {})
+        )
         .call()
     )
 
