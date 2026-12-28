@@ -44,10 +44,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [ -z "$workflow_name" ]; then
-    echo "Usage: $0 <workflow-name> <--all | --case test_case_name> [--skip-setup] [--local] [--quiet|-q]"
+    echo "Usage: $0 <workflow_name> <--all | --case test_case_name> [--skip-setup] [--local] [--quiet|-q]"
     echo "Examples:"
-    echo "  $0 <workflow-name> --case my-test    # Run single test case"
-    echo "  $0 <workflow-name> --all              # Run all test cases"
+    echo "  $0 download-events --case with-attachments    # Run single test case"
+    echo "  $0 download-events --all                       # Run all test cases"
+    echo "  $0 download-events --all --quiet               # Minimal output"
     echo "Options:"
     echo "  --case <name>   Run a specific test case"
     echo "  --all           Run all test cases for the workflow"
@@ -90,8 +91,10 @@ fi
 # Helper function to run commands with or without pixi
 run_cmd() {
     if [ "$local_mode" = true ]; then
+        # Run command directly
         eval "$@"
     else
+        # Run command with pixi
         pixi run --manifest-path $manifest_path --locked -e default "$@"
     fi
 }
@@ -118,11 +121,13 @@ run_single_test_case() {
         echo "=========================================="
     fi
 
+    # Verify test case exists
     if ! yq -e ".\"${test_case}\"" "$test_cases_file" > /dev/null 2>&1; then
         echo "✗ $test_case — ERROR: test case not found in $test_cases_file"
         return 1
     fi
 
+    # Extract mock_io setting from test case (defaults to true if not specified)
     if yq -e ".\"${test_case}\" | has(\"mock_io\")" "$test_cases_file" > /dev/null 2>&1; then
         use_mock_io=$(yq ".\"${test_case}\".mock_io" "$test_cases_file")
     else
@@ -130,6 +135,8 @@ run_single_test_case() {
     fi
     [ "$quiet" = false ] && echo "Mock IO mode: $use_mock_io"
 
+    # Create temporary results directory (cross-platform compatible)
+    # Use RUNNER_TEMP if available (GitHub Actions), otherwise fall back to /tmp
     temp_base="${RUNNER_TEMP:-/tmp}"
     results_dir="${temp_base}/workflow-test-results/${workflow_name}/${test_case}"
     rm -rf "$results_dir"
@@ -137,8 +144,10 @@ run_single_test_case() {
     [ "$quiet" = false ] && echo "Created results directory: $results_dir"
     [ "$quiet" = false ] && echo ""
 
+    # Export ECOSCOPE_WORKFLOWS_RESULTS for workflow to use
     export ECOSCOPE_WORKFLOWS_RESULTS="file://${results_dir}"
 
+    # Extract params for this test case
     params_file="${results_dir}/params.yaml"
     yq ".\"${test_case}\".params" "$test_cases_file" > "$params_file"
 
@@ -148,62 +157,103 @@ run_single_test_case() {
         echo ""
     fi
 
+    # Run workflow CLI directly
+    if [ "$quiet" = false ]; then
+        echo "Executing workflow..."
+        echo "Results will be written to: $ECOSCOPE_WORKFLOWS_RESULTS"
+        echo ""
+    fi
+
     cd "$workflow_dir"
     workflow_underscore=$(echo $workflow_name | tr '-' '_')
 
+    # Build the command with conditional --mock-io flag
     cmd="python -m ecoscope_workflows_${workflow_underscore}_workflow.cli run --config-file $params_file --execution-mode sequential"
     if [ "$use_mock_io" = "true" ]; then
         cmd="$cmd --mock-io"
     fi
 
-    [ "$quiet" = false ] && echo "Command: $cmd" && echo ""
-
-    if [ "$quiet" = true ]; then
-        if run_cmd $cmd > /dev/null 2>&1; then cmd_exit_code=0; else cmd_exit_code=$?; fi
-    else
-        if run_cmd $cmd; then cmd_exit_code=0; else cmd_exit_code=$?; fi
+    if [ "$quiet" = false ]; then
+        echo "Command: $cmd"
+        echo ""
     fi
 
+    # Run the command and capture exit code
+    if [ "$quiet" = true ]; then
+        if run_cmd $cmd > /dev/null 2>&1; then
+            cmd_exit_code=0
+        else
+            cmd_exit_code=$?
+        fi
+    else
+        if run_cmd $cmd; then
+            cmd_exit_code=0
+        else
+            cmd_exit_code=$?
+        fi
+    fi
+
+    # Return to repo root
     cd "$repo_root"
 
+    # Validate result.json
     result_json="${results_dir}/result.json"
     if [ ! -f "$result_json" ]; then
         echo "✗ $test_case — result.json not found at $result_json"
         return 1
     fi
 
-    [ "$quiet" = false ] && echo "" && echo "Validating result.json..."
+    [ "$quiet" = false ] && echo ""
+    [ "$quiet" = false ] && echo "Validating result.json..."
     error_value=$(jq -r '.error // "null"' "$result_json")
 
     if [ "$error_value" != "null" ] || [ $cmd_exit_code -ne 0 ]; then
         echo "✗ $test_case — FAILED"
-        [ "$error_value" != "null" ] && echo "  Error: $(jq -r '.error' "$result_json")"
+        if [ "$error_value" != "null" ]; then
+            echo "  Error: $(jq -r '.error' "$result_json")"
+        fi
         [ "$quiet" = false ] && echo "" && echo "Full result.json:" && cat "$result_json"
         return 1
     fi
 
     echo "✓ $test_case — passed"
-    [ "$quiet" = false ] && echo "" && echo "Full result.json:" && cat "$result_json"
+    if [ "$quiet" = false ]; then
+        echo ""
+        echo "Full result.json:"
+        cat "$result_json"
+    fi
+
     return 0
 }
 
+# Main logic: run all test cases or a single one
 if [ "$run_all" = true ]; then
+    # Get all test case names from test-cases.yaml
+    # tr -d '\r' removes carriage returns for Windows compatibility
     test_cases=($(yq 'keys | .[]' "$test_cases_file" | tr -d '"\r'))
 
-    [ "$quiet" = false ] && echo "" && echo "Found ${#test_cases[@]} test cases: ${test_cases[*]}" && echo ""
+    if [ "$quiet" = false ]; then
+        echo ""
+        echo "Found ${#test_cases[@]} test cases: ${test_cases[*]}"
+        echo ""
+    fi
 
+    # Track results
     declare -a failed_cases
     declare -a passed_cases
 
+    # Loop through each test case
     for test_case in "${test_cases[@]}"; do
         if run_single_test_case "$test_case"; then
             passed_cases+=("$test_case")
         else
             failed_cases+=("$test_case")
+            # Continue to next test case instead of exiting (don't let set -e stop us)
             true
         fi
     done
 
+    # Print summary
     echo ""
     echo "=========================================="
     echo "TEST SUMMARY"
@@ -215,18 +265,24 @@ if [ "$run_all" = true ]; then
 
     if [ ${#passed_cases[@]} -gt 0 ]; then
         echo "✓ Passed test cases:"
-        for case in "${passed_cases[@]}"; do echo "  - $case"; done
+        for case in "${passed_cases[@]}"; do
+            echo "  - $case"
+        done
         echo ""
     fi
 
     if [ ${#failed_cases[@]} -gt 0 ]; then
         echo "✗ Failed test cases:"
-        for case in "${failed_cases[@]}"; do echo "  - $case"; done
+        for case in "${failed_cases[@]}"; do
+            echo "  - $case"
+        done
         echo ""
         exit 1
     fi
 
     echo "✓ All tests passed!"
+
 else
+    # Run single test case
     run_single_test_case "$test_case"
 fi

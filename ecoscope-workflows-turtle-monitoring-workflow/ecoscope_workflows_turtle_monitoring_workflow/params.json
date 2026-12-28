@@ -64,20 +64,6 @@
       "description": "Choose the period of time to analyze.",
       "title": "Time Range"
     },
-    "report_template_path": {
-      "additionalProperties": false,
-      "properties": {
-        "var": {
-          "title": "",
-          "type": "string"
-        }
-      },
-      "required": [
-        "var"
-      ],
-      "type": "object",
-      "title": "Report Template Path"
-    },
     "map_legend_placement": {
       "additionalProperties": false,
       "properties": {
@@ -771,7 +757,6 @@
       "workflow_details",
       "er_client",
       "time_range",
-      "report_template_path",
       "map_legend_placement",
       "map_scale_bar_placement",
       "base_maps",

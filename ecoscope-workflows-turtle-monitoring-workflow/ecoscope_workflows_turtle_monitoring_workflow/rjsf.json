@@ -64,23 +64,6 @@
       "description": "Choose the period of time to analyze.",
       "title": "Time Range"
     },
-    "report_template_path": {
-      "additionalProperties": false,
-      "properties": {
-        "var": {
-          "title": "Report Template Path",
-          "type": "string",
-          "description": "Path or URL to the .docx Jinja2 template used for the turtle monitoring report.",
-          "default": "https://raw.githubusercontent.com/wildlife-dynamics/curacao-turtle_monitoring/main/resources/templates/turtle_monitoring_template.docx",
-          "ecoscope:advanced": true
-        }
-      },
-      "required": [
-        "var"
-      ],
-      "type": "object",
-      "title": "Report Template Path"
-    },
     "Base Maps": {
       "type": "object",
       "description": "",
@@ -874,8 +857,7 @@
       "Nesting Activity",
       "nesting_over_time_chart",
       "Turtle-Related Events",
-      "Base Maps",
-      "report_template_path"
+      "Base Maps"
     ]
   },
   "additionalProperties": false
