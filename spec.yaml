@@ -62,7 +62,7 @@ requirements:
     channel: conda-forge
 
   - name: ecoscope-workflows-ext-curacao
-    version: "0.0.17"
+    version: "0.0.18"
 
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
